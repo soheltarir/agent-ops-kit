@@ -1,6 +1,7 @@
 # Workflow packs
 
-No workflow packs are published yet.
+- [`custom-pc-builder`](custom-pc-builder/): produce two sourced, compatible PC
+  tower builds for an Indian buyer, including independent review research.
 
 Every future pack lives at `packs/<pack-name>/` and contains:
 
