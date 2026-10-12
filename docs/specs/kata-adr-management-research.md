@@ -52,7 +52,7 @@ superseded, preserving their historical reasoning.
 ## Recommendation for kata
 
 Use Markdown ADR files in Git as the architecture authority and let
-`kata-manage-architecture-decisions` guide their authoring and lifecycle.
+`kata-adr` guide their authoring and lifecycle.
 This fits the pack's platform-neutral, independently installable skills
 and avoids mandatory binary installation. The lifecycle gap is the stronger
 reason to change the design; a required Go toolchain is not an ADG runtime

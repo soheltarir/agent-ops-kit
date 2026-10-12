@@ -74,18 +74,18 @@ packs/kata/
 └── skills/
     ├── kata-setup/
     ├── kata/
-    ├── kata-discover-business-rules/
-    ├── kata-manage-business-rules/
-    ├── kata-manage-architecture-decisions/
-    ├── kata-assess-change-impact/
-    ├── kata-prepare-implementation/
-    └── kata-verify-conformance/
+    ├── kata-discover/
+    ├── kata-brr/
+    ├── kata-adr/
+    ├── kata-impact/
+    ├── kata-plan/
+    └── kata-verify/
 ```
 
 Each skill directory is independently installable and self-contained:
 
 ```text
-skills/kata-manage-business-rules/
+skills/kata-brr/
 ├── SKILL.md
 ├── references/
 │   ├── brr-lifecycle.md
@@ -101,7 +101,7 @@ The architecture skill owns its template, lifecycle contract, provenance,
 validator, and the validator's tests and fixtures:
 
 ```text
-skills/kata-manage-architecture-decisions/
+skills/kata-adr/
 ├── SKILL.md
 ├── references/
 │   ├── adr-lifecycle.md
@@ -166,7 +166,7 @@ The pointer is intentionally brief:
 System of record: Markdown ADR files in Git
 Root: docs/adr/
 Format: kata-owned MADR template with YAML frontmatter
-Management skill: kata-manage-architecture-decisions
+Management skill: kata-adr
 
 Read relevant decisions before proposing architecture changes.
 Acceptance establishes architecture direction for new work.
@@ -308,9 +308,9 @@ before approval. Unresolved treatment keeps a successor proposed.
 ## Architecture decisions
 
 Markdown ADR files in Git are the architecture-decision system of record.
-`kata-manage-architecture-decisions` creates and maintains them using one
-bundled, kata-owned MADR adaptation. Human editing remains supported when
-it follows the same format and governance contract.
+`kata-adr` creates and maintains them using one bundled, kata-owned MADR
+adaptation. Human editing remains supported when it follows the same format
+and governance contract.
 
 ```text
 BRR-ORD-021
@@ -464,12 +464,12 @@ enforcement is opt-in; pack CI tests the bundled tooling regardless.
 |---|---|---|
 | `kata-setup` | Configure repository pointer and ADR location, inventory existing records, prepare required conversion | Report pending conversion and validation coverage |
 | `kata` | Classify request and recommend the smallest useful workflow | Advisory only; direct implementation remains allowed |
-| `kata-discover-business-rules` | Interview in rounds of independent questions to clarify behavior, terms, scenarios, invariants, and exceptions | May produce draft discovery output only |
-| `kata-manage-business-rules` | Create, approve, deprecate, supersede, and retire BRRs | May initialize BRR registry lazily |
-| `kata-manage-architecture-decisions` | Author MADR records; accept, reject, deprecate, supersede, link, and validate ADRs | May create ADR directory lazily; absent BRR linkage is advisory |
-| `kata-assess-change-impact` | Find BRR, ADR, glossary, test, migration, and compatibility impacts | Reports scope; does not implement |
-| `kata-prepare-implementation` | Produce repository-specific implementation plan; recommend `/to-spec` for multi-session delivery | Flags missing context; does not block |
-| `kata-verify-conformance` | Map implementation and evidence to BRRs; report coverage and gaps | Reports “no evidence” when records are absent |
+| `kata-discover` | Interview in rounds of independent questions to clarify behavior, terms, scenarios, invariants, and exceptions | May produce draft discovery output only |
+| `kata-brr` | Create, approve, deprecate, supersede, and retire BRRs | May initialize BRR registry lazily |
+| `kata-adr` | Author MADR records; accept, reject, deprecate, supersede, link, and validate ADRs | May create ADR directory lazily; absent BRR linkage is advisory |
+| `kata-impact` | Find BRR, ADR, glossary, test, migration, and compatibility impacts | Reports scope; does not implement |
+| `kata-plan` | Produce repository-specific implementation plan; recommend `/to-spec` for multi-session delivery | Flags missing context; does not block |
+| `kata-verify` | Map implementation and evidence to BRRs; report coverage and gaps | Reports “no evidence” when records are absent |
 
 Conformance checks evaluate currently applicable effective BRRs by
 default. Proposed or approved successors are assessed only in an
@@ -484,22 +484,22 @@ make a rule part of the conformance baseline.
 Request
   │
   ├─ Direct implementation
-  │   └─ kata-prepare-implementation
+  │   └─ kata-plan
   │       └─ advisory on missing BRRs / ADRs
   │
   ├─ New or changed product behavior
-  │   └─ kata-discover-business-rules
-  │       └─ kata-manage-business-rules
+  │   └─ kata-discover
+  │       └─ kata-brr
   │
   ├─ Architecture or low-level design
-  │   └─ kata-manage-architecture-decisions
+  │   └─ kata-adr
   │
   ├─ Migration or broad change
-  │   └─ kata-assess-change-impact
-  │       └─ kata-prepare-implementation
+  │   └─ kata-impact
+  │       └─ kata-plan
   │
   └─ Verification / regression confidence
-      └─ kata-verify-conformance
+      └─ kata-verify
 ```
 
 The guide asks only enough questions to route the request. It presents the recommended route and an explicit alternative: proceed directly.
@@ -589,13 +589,13 @@ npx skills add soheltarir/agent-ops-kit \
 
 # BRR-focused installation
 npx skills add soheltarir/agent-ops-kit \
-  --skill kata-discover-business-rules \
-  --skill kata-manage-business-rules
+  --skill kata-discover \
+  --skill kata-brr
 
 # Architecture-focused installation
 npx skills add soheltarir/agent-ops-kit \
-  --skill kata-manage-architecture-decisions \
-  --skill kata-assess-change-impact
+  --skill kata-adr \
+  --skill kata-impact
 ```
 
 Every skill must work when installed alone. It may recommend a missing companion skill but cannot assume the companion exists.
@@ -658,8 +658,8 @@ validate the documented contract, not proof of human authorization.
 
 1. Create `packs/kata/` from the pack template and baseline skill-validation CI.
 2. Implement `kata-setup` and `kata`.
-3. Implement BRR file format, lifecycle validation, `kata-discover-business-rules`, and `kata-manage-business-rules`.
-4. Bundle the kata-owned MADR template, lifecycle/schema references, provenance, ADR validator and conversion workflow in `kata-manage-architecture-decisions`.
+3. Implement BRR file format, lifecycle validation, `kata-discover`, and `kata-brr`.
+4. Bundle the kata-owned MADR template, lifecycle/schema references, provenance, ADR validator and conversion workflow in `kata-adr`.
 5. Add impact analysis, planning, and conformance skills.
 6. Test in a real repository with direct implementation, feature discovery, policy change, and architecture migration cases.
 7. Add the BRR CLI/MCP server only after registry patterns, lifecycle semantics, and query requirements stabilize.
