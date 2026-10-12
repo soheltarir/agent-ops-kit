@@ -3,6 +3,11 @@
 Sources were inspected on 2026-10-12. These are design ideas and verified
 integration constraints, not copied upstream implementation.
 
+The specification was revised on 2026-10-13 to use a kata-owned MADR
+template and skill-managed Markdown ADRs. The ADG findings below remain
+research for the earlier design, not a current installation requirement.
+See [ADR management research](kata-adr-management-research.md).
+
 ## Intent-driven template
 
 - Author scenarios around concrete state, one meaningful event, and
@@ -21,7 +26,7 @@ integration constraints, not copied upstream implementation.
   selects applicable effective BRRs, with pending successors only in an
   explicitly requested preview. [Acceptance authoring](https://github.com/intent-driven-dev/intent-driven-template/blob/main/.agents/skills/acceptance-test-authoring/SKILL.md).
 
-Kata preserves its advisory workflow, ADG authority, lazy artifacts, and
+Kata preserves its advisory workflow, durable ADR reasoning, lazy artifacts, and
 standalone installation. The reference template's mandatory sequencing,
 named companion agents, OpenSpec authority, and repository-wide TDD policy
 are not adopted. [Configuration](https://github.com/intent-driven-dev/intent-driven-template/blob/main/openspec/config.yaml),
