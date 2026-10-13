@@ -4,9 +4,8 @@ An opinionated, curated collection of portable workflow packs for coding
 agents. Each pack keeps its skills, agent definitions, SOPs, and MCP setup
 together.
 
-> [!NOTE]
-> No workflow packs are published yet. The repository currently defines the
-> format that future packs will follow.
+See the [pack index](packs/README.md) for available packs and their delivery
+status.
 
 ## Layout
 
@@ -29,7 +28,8 @@ Give your coding agent a pinned tag or commit, then ask it to:
 3. Show the proposed changes and request approval before enabling MCP servers
    or running executable code.
 4. Copy the complete pack into the target repository and apply its documented
-   client-specific mappings.
+   client-specific mappings. Kata also supports copying selected complete
+   skill directories; consult its README for implemented capabilities.
 5. Remove the temporary clone.
 
 Use a prompt like:

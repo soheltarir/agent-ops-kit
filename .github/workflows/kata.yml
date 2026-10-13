@@ -1,0 +1,24 @@
+name: Validate kata pack
+
+on:
+  push:
+    paths: ['packs/kata/**', 'packs/README.md', '.github/workflows/kata.yml']
+  pull_request:
+    paths: ['packs/kata/**', 'packs/README.md', '.github/workflows/kata.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r packs/kata/requirements-dev.txt
+      - run: python packs/kata/validate.py
+      - run: python -m unittest discover -s packs/kata/tests
+      - run: python -m mypy --strict packs/kata/validate.py packs/kata/skills/kata-setup/scripts packs/kata/skills/kata-setup/tests packs/kata/tests
