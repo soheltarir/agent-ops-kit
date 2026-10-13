@@ -14,7 +14,8 @@ business rules and Markdown architecture reasoning in Git.
 ## Contents and delivery status
 
 - `skills/kata-setup/`: implemented, independently installable setup,
-  canonical pointer, read-only ADR inventory, and temporary-repository tests.
+  questions about record locations, canonical pointer, read-only ADR inventory,
+  and temporary-repository tests.
 - `validate.py`, `tests/`, `requirements-dev.txt`: maintainer pack validation.
 
 Pending: the `kata` guide, `kata-brr`, `kata-adr` (including integrity
@@ -40,15 +41,27 @@ location. No agent definitions, SOPs, MCP configuration, or hooks are used.
 Mappings follow the official [Codex skills documentation](https://developers.openai.com/codex/skills)
 and [Claude Code skills documentation](https://code.claude.com/docs/en/skills).
 
-Invoke `kata-setup` in the client, or inspect and run its helper directly:
+Invoke `kata-setup` in the client. The agent asks where to store ADRs and
+BRRs, suggesting `docs/adr/` and `docs/brrs/`; on reruns it offers the current
+locations. Custom paths are repository-relative, separate directories.
+The selected BRR root contains `registry.yaml` and `domains/<domain>/`.
+
+To run the helper directly, supply the chosen paths:
 
 ```bash
-python .agents/skills/kata-setup/scripts/setup_repository.py /target/repository
+python .agents/skills/kata-setup/scripts/setup_repository.py /target/repository \
+  --adr-root docs/adr --brr-root docs/brrs
 ```
 
 Use the Claude Code path for that client. The helper merges pointers into
 both existing instruction files, or creates `AGENTS.md` if neither exists.
 The skill handles an existing customized pointer through a manual merge.
+The helper itself does not prompt: omitted roots reuse the pointer's saved
+values, or the defaults for a new repository. Changing locations updates
+configuration only; it does not relocate records. Existing `specifications/`
+configurations are preserved unless a change is selected.
+The pointer retains unmoved roots while those directories exist, so old ADR
+sources remain inventoried and old BRR sources stay out of ADR inventory.
 
 ## Verify
 

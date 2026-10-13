@@ -17,11 +17,11 @@ preserves their sources and does not settle interim legacy authority.
 
 System of record: BRR registry in Git
 Status: configured; initialize lazily with the first recorded BRR
-Root: specifications/
-Registry: specifications/registry.yaml
-Domain root: specifications/domains/<domain>/
-Glossary: specifications/domains/<domain>/glossary.md
-Rules: specifications/domains/<domain>/rules/*.feature
+Root: docs/brrs/
+Registry: docs/brrs/registry.yaml
+Domain root: docs/brrs/domains/<domain>/
+Glossary: docs/brrs/domains/<domain>/glossary.md
+Rules: docs/brrs/domains/<domain>/rules/*.feature
 Rule format: Gherkin with embedded YAML frontmatter
 
 Extract and validate the leading YAML frontmatter before passing only the

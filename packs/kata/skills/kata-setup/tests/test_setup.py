@@ -29,6 +29,10 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(report["adoption"], "no-adr-material")
         self.assertEqual(report["structural_validation"]["status"], "unperformed")
         self.assertEqual(report["historical_validation"]["status"], "unperformed")
+        pointer = (self.root / "docs/agents/kata.md").read_text()
+        self.assertIn("Root: docs/adr/", pointer)
+        self.assertIn("Root: docs/brrs/", pointer)
+        self.assertIn("Registry: docs/brrs/registry.yaml", pointer)
         files = {str(p.relative_to(self.root)): p.read_bytes()
                  for p in self.root.rglob("*") if p.is_file()}
         self.assertEqual(set(files), {"AGENTS.md", "docs/agents/kata.md"})
@@ -94,7 +98,7 @@ We maintain files.
             "decisions/model/AD0003-old.md",
         })
         self.assertEqual(before, {name: (self.root / name).read_bytes() for name in records})
-        self.assertFalse((self.root / "specifications").exists())
+        self.assertFalse((self.root / "docs/brrs").exists())
 
     def test_unsafe_destinations_fail_before_any_changes(self) -> None:
         for destination in ("AGENTS.md", "docs"):
@@ -177,6 +181,112 @@ date: "2026-10-13"
             result = self.run_setup("--inventory-root", ".")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["pending_conversion"], ["docs/0001-old.md"])
+
+    def test_selected_locations_are_saved_reused_and_remain_lazy(self) -> None:
+        result = self.run_setup("--adr-root", "docs/decisions", "--brr-root", "docs/rules")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["record_locations"], {
+            "adrs": "docs/decisions/", "brrs": "docs/rules/", "brr_registry": "docs/rules/registry.yaml",
+        })
+        pointer = self.root / "docs/agents/kata.md"
+        content = pointer.read_text()
+        self.assertIn("Root: docs/decisions/", content)
+        self.assertIn("Root: docs/rules/", content)
+        self.assertIn("Registry: docs/rules/registry.yaml", content)
+        self.assertIn("Domain root: docs/rules/domains/<domain>/", content)
+        self.assertIn("Glossary: docs/rules/domains/<domain>/glossary.md", content)
+        self.assertIn("Rules: docs/rules/domains/<domain>/rules/*.feature", content)
+        self.assertFalse((self.root / "docs/decisions").exists())
+        self.assertFalse((self.root / "docs/rules").exists())
+        rerun = self.run_setup()
+        self.assertEqual(rerun.returncode, 0, rerun.stderr)
+        self.assertEqual(content, pointer.read_text())
+        self.assertEqual(json.loads(rerun.stdout)["record_locations"], json.loads(result.stdout)["record_locations"])
+
+    def test_configured_brr_files_are_excluded_from_adr_inventory(self) -> None:
+        brrs = self.root / "docs/decisions/business-rules"
+        brrs.mkdir(parents=True)
+        (brrs / "glossary.md").write_text("# Business terms\n")
+        result = self.run_setup("--brr-root", "docs/decisions/business-rules", "--inventory-root", ".")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["adoption"], "no-adr-material")
+        self.assertEqual(json.loads(result.stdout)["pending_conversion"], [])
+
+    def test_legacy_locations_are_kept_until_a_new_location_is_selected(self) -> None:
+        self.assertEqual(self.run_setup().returncode, 0)
+        pointer = self.root / "docs/agents/kata.md"
+        legacy = pointer.read_text().replace("docs/brrs/", "specifications/")
+        pointer.write_text(legacy)
+        source = self.root / "specifications/registry.yaml"
+        source.parent.mkdir()
+        source.write_text("rules: []\n")
+        rerun = self.run_setup()
+        self.assertEqual(rerun.returncode, 0, rerun.stderr)
+        self.assertEqual(json.loads(rerun.stdout)["record_locations"]["brrs"], "specifications/")
+        self.assertEqual(pointer.read_text(), legacy)
+        change = self.run_setup("--brr-root", "docs/brrs")
+        self.assertEqual(change.returncode, 0, change.stderr)
+        self.assertEqual(json.loads(change.stdout)["record_locations"]["brrs"], "docs/brrs/")
+        self.assertIn("Registry: docs/brrs/registry.yaml", pointer.read_text())
+        self.assertEqual(source.read_text(), "rules: []\n")
+        self.assertFalse((self.root / "docs/brrs").exists())
+
+    def test_unsafe_record_roots_fail_before_configuration(self) -> None:
+        cases = (
+            ("--adr-root", "../outside"),
+            ("--brr-root", str(self.root / "absolute")),
+            ("--adr-root", "docs/shared", "--brr-root", "docs/shared"),
+            ("--adr-root", "docs", "--brr-root", "docs/brrs"),
+        )
+        for args in cases:
+            with self.subTest(args=args):
+                result = self.run_setup(*args)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((self.root / "docs/agents/kata.md").exists())
+                self.assertFalse((self.root / "AGENTS.md").exists())
+
+    def test_changing_adr_root_keeps_unmoved_sources_in_inventory_on_reruns(self) -> None:
+        source = self.root / "notes/design/0001-old.md"
+        source.parent.mkdir(parents=True)
+        source.write_text("# Use a database\nStatus: accepted\n")
+        self.assertEqual(self.run_setup("--adr-root", "notes/design").returncode, 0)
+        for args in (("--adr-root", "notes/architecture"), ()):
+            result = self.run_setup(*args)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["pending_conversion"], ["notes/design/0001-old.md"])
+            self.assertEqual(source.read_text(), "# Use a database\nStatus: accepted\n")
+
+    def test_changing_brr_root_keeps_unmoved_brrs_out_of_adr_inventory(self) -> None:
+        source = self.root / "docs/decisions/business-rules/glossary.md"
+        source.parent.mkdir(parents=True)
+        source.write_text("# Business terms\n")
+        self.assertEqual(self.run_setup("--brr-root", "docs/decisions/business-rules").returncode, 0)
+        for args in (("--brr-root", "docs/brrs"), ()):
+            result = self.run_setup(*args)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["pending_conversion"], [])
+            self.assertEqual(source.read_text(), "# Business terms\n")
+
+    def test_selected_roots_cannot_overlap_unmoved_sources_of_the_other_kind(self) -> None:
+        old_adr = self.root / "notes/architecture-old/0001-decision.md"
+        old_brr = self.root / "notes/business-old/glossary.md"
+        for source in (old_adr, old_brr):
+            source.parent.mkdir(parents=True)
+            source.write_text("# Existing source\n")
+        setup = self.run_setup("--adr-root", "notes/architecture-old", "--brr-root", "notes/business-old")
+        self.assertEqual(setup.returncode, 0, setup.stderr)
+        pointer = self.root / "docs/agents/kata.md"
+        before = pointer.read_bytes()
+        cases = (
+            ("--adr-root", "notes/architecture-new", "--brr-root", "notes/architecture-old"),
+            ("--adr-root", "notes/business-old", "--brr-root", "notes/business-new"),
+        )
+        for args in cases:
+            with self.subTest(args=args):
+                result = self.run_setup(*args)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("overlap", result.stderr)
+                self.assertEqual(pointer.read_bytes(), before)
 
 
 if __name__ == "__main__":
