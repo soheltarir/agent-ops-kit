@@ -74,7 +74,6 @@ packs/kata/
 └── skills/
     ├── kata-setup/
     ├── kata/
-    ├── kata-discover/
     ├── kata-brr/
     ├── kata-adr/
     ├── kata-impact/
@@ -131,8 +130,17 @@ The design adopts a setup-time configuration and lazy-artifact strategy.
 
 `kata-setup` runs once per target repository and is safe to rerun. It
 establishes a short project-local pointer and inventories existing ADR
-material read-only. It configures `docs/adr/` for kata-managed ADRs without
-eagerly creating ADR files, BRR files, or domain folders. Preserve existing
+material read-only. The agent asks where ADRs and BRRs should be stored,
+suggesting `docs/adr/` and `docs/brrs/` for new repositories and allowing
+custom repository-relative locations. On reruns, present the configured
+locations and recommend keeping them; reuse choices already supplied by the
+user and ask only for missing choices. Wait for the answers before writing.
+Save the selected locations in the project pointer and derive the BRR
+registry and domain paths from its root. Changing configuration does not
+move existing records. Retain known unmoved locations in the pointer while
+their directories exist; inventory old ADR sources and exclude old BRR
+sources from ADR inventory on later reruns. Configure locations without eagerly creating ADR
+files, BRR files, a registry, or domain folders. Preserve existing
 agent instructions and merge a short pointer rather than overwriting them.
 
 Markdown ADR authoring requires no ADG installation or Go toolchain. The
@@ -157,7 +165,8 @@ target-repository/
 
 ### `kata.md`
 
-The pointer is intentionally brief:
+The pointer is intentionally brief. This example uses the suggested defaults;
+substitute the locations selected during setup:
 
 ```markdown
 # Product Engineering
@@ -175,9 +184,9 @@ Validate records after modifications; report historical checks separately.
 
 ## Business Rule Records
 Status: configured; initialize lazily
-Root: specifications/
-Registry: specifications/registry.yaml
-Domain root: specifications/domains/<domain>/
+Root: docs/brrs/
+Registry: docs/brrs/registry.yaml
+Domain root: docs/brrs/domains/<domain>/
 Rule format: Gherkin `.feature` with embedded YAML frontmatter
 Parser input: remove the leading YAML frontmatter before parsing Gherkin
 
@@ -193,7 +202,7 @@ Skills first read `AGENTS.md` or `CLAUDE.md`, then this pointer, then only the r
 The BRR registry is a Git-managed product-behavior system of record. It is created lazily when the first BRR is approved for recording.
 
 ```text
-specifications/
+docs/brrs/                            # Default root; configurable during setup
 ├── registry.yaml
 ├── domains/
 │   └── ordering/
@@ -335,7 +344,8 @@ and retain the license declaration and provenance. Upstream offers
 [MIT OR CC0-1.0](https://github.com/adr/madr/blob/4.0.0/LICENSE).
 Template updates are reviewed pack changes, not automatic upstream syncing.
 
-New records use `docs/adr/NNNN-title.md`, with one repository-wide sequence.
+New records use the configured ADR root (default `docs/adr/NNNN-title.md`),
+with one repository-wide sequence.
 IDs are quoted numeric strings, padded to at least four digits, matching
 the filename prefix. IDs are stable and never reused. Inventory current
 records and reserve planned migration IDs before allocating a new one.
@@ -462,11 +472,10 @@ enforcement is opt-in; pack CI tests the bundled tooling regardless.
 
 | Skill | Primary responsibility | Behavior if supporting records are missing |
 |---|---|---|
-| `kata-setup` | Configure repository pointer and ADR location, inventory existing records, prepare required conversion | Report pending conversion and validation coverage |
+| `kata-setup` | Ask for ADR and BRR locations, configure repository pointer, inventory existing records, prepare required conversion | Report pending conversion and validation coverage |
 | `kata` | Classify request and recommend the smallest useful workflow | Advisory only; direct implementation remains allowed |
-| `kata-discover` | Interview in rounds of independent questions to clarify behavior, terms, scenarios, invariants, and exceptions | May produce draft discovery output only |
-| `kata-brr` | Create, approve, deprecate, supersede, and retire BRRs | May initialize BRR registry lazily |
-| `kata-adr` | Author MADR records; accept, reject, deprecate, supersede, link, and validate ADRs | May create ADR directory lazily; absent BRR linkage is advisory |
+| `kata-brr` | Interview about the requested behavior; create, approve, activate, deprecate, supersede, and retire BRRs | Conducts discovery independently; may initialize BRR registry lazily |
+| `kata-adr` | Interview about the requested architecture decision; author MADR records; accept, reject, deprecate, supersede, link, and validate ADRs | Conducts discovery independently; may create ADR directory lazily; absent BRR linkage is advisory |
 | `kata-impact` | Find BRR, ADR, glossary, test, migration, and compatibility impacts | Reports scope; does not implement |
 | `kata-plan` | Produce repository-specific implementation plan; recommend `/to-spec` for multi-session delivery | Flags missing context; does not block |
 | `kata-verify` | Map implementation and evidence to BRRs; report coverage and gaps | Reports “no evidence” when records are absent |
@@ -488,8 +497,7 @@ Request
   │       └─ advisory on missing BRRs / ADRs
   │
   ├─ New or changed product behavior
-  │   └─ kata-discover
-  │       └─ kata-brr
+  │   └─ kata-brr
   │
   ├─ Architecture or low-level design
   │   └─ kata-adr
@@ -504,9 +512,15 @@ Request
 
 The guide asks only enough questions to route the request. It presents the recommended route and an explicit alternative: proceed directly.
 
-Discovery asks together the questions whose prerequisites are already
-settled, with recommendations and interactive controls when supported.
-Questions depending on unresolved answers wait for a later round.
+`kata-brr` and `kata-adr` each conduct their own requirements interview from
+the user's request through record creation. Neither requires a separate
+discovery skill. The BRR interview resolves behavior, terms, scenarios,
+invariants, and exceptions; the ADR interview resolves context, options,
+decision drivers, outcome, rationale, and consequences. Each skill asks
+together the questions whose prerequisites are already settled, with
+recommendations and interactive controls when supported. Questions
+depending on unresolved answers wait for a later round. Interview
+completion does not itself authorize a governed lifecycle transition.
 
 For consequential BRRs or architecture decisions, offer one optional,
 focused challenge pass. Use an independent reviewer when delegation is
@@ -538,7 +552,7 @@ from later migration inventories.
 |---|---|
 | Kata-format Markdown ADRs | Validate and configure the existing records |
 | Other Markdown ADRs or ADG models | Preserve sources; prepare required reviewed conversion |
-| No ADR material | Configure `docs/adr/`; create it with the first recorded ADR |
+| No ADR material | Configure the selected ADR root (default `docs/adr/`); create it with the first recorded ADR |
 
 Preserve exact archival copies before replacing active files. Stage converted
 records and a source-to-target mapping for explicit human review. Preserve
@@ -589,7 +603,6 @@ npx skills add soheltarir/agent-ops-kit \
 
 # BRR-focused installation
 npx skills add soheltarir/agent-ops-kit \
-  --skill kata-discover \
   --skill kata-brr
 
 # Architecture-focused installation
@@ -658,8 +671,8 @@ validate the documented contract, not proof of human authorization.
 
 1. Create `packs/kata/` from the pack template and baseline skill-validation CI.
 2. Implement `kata-setup` and `kata`.
-3. Implement BRR file format, lifecycle validation, `kata-discover`, and `kata-brr`.
-4. Bundle the kata-owned MADR template, lifecycle/schema references, provenance, ADR validator and conversion workflow in `kata-adr`.
+3. Implement self-contained BRR interviewing and authoring, file format, and lifecycle validation in `kata-brr`.
+4. Implement self-contained architecture interviewing and authoring, and bundle the kata-owned MADR template, lifecycle/schema references, provenance, ADR validator and conversion workflow in `kata-adr`.
 5. Add impact analysis, planning, and conformance skills.
 6. Test in a real repository with direct implementation, feature discovery, policy change, and architecture migration cases.
 7. Add the BRR CLI/MCP server only after registry patterns, lifecycle semantics, and query requirements stabilize.
@@ -668,7 +681,9 @@ validate the documented contract, not proof of human authorization.
 
 - Architecture authority is Markdown ADR files in Git, managed through
   skills using one kata-owned adaptation of the pinned MADR 4.0.0 template.
-- New ADRs use lazily created `docs/adr/` and a repository-wide ID sequence;
+- Setup asks for ADR and BRR roots, suggesting `docs/adr/` and `docs/brrs/`,
+  then saves the chosen locations in the project pointer without moving records.
+- New ADRs use the lazily created configured root and a repository-wide ID sequence;
   each file holds its metadata, without a separate registry.
 - ADR states are proposed, accepted, rejected, deprecated, and superseded;
   acceptance immediately establishes direction for new work.
@@ -711,10 +726,12 @@ validate the documented contract, not proof of human authorization.
   the normal commit workflow records them; no automatic commits.
 - Setup configures the project pointer and lazy ADR location without ADG
   installation, and reports pending conversion and incomplete validation.
-- The full eight-skill catalog is packaged under `packs/kata/`; the guide
+- The full seven-skill catalog is packaged under `packs/kata/`; the guide
   is `kata`, with `kata-*` names for the other independently installable
   skills.
-- Discovery uses rounds of independent questions with recommendations and
+- `kata-brr` and `kata-adr` independently interview the user and create
+  their respective records; no separate discovery skill is required.
+  Interviews use rounds of independent questions with recommendations and
   interactive controls when supported.
 - Consequential BRRs and architecture decisions may receive an optional
   focused challenge pass, with a single-agent fallback.
