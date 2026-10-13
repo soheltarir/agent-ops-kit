@@ -1,0 +1,5 @@
+version: 1
+domains:
+  ordering: ORD
+rules:
+  BRR-ORD-001: domains/ordering/rules/BRR-ORD-001-cancellation.feature

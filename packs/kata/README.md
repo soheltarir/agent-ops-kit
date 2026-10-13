@@ -9,6 +9,8 @@ business rules and Markdown architecture reasoning in Git.
   project files, or a human following the skill's Markdown instructions.
 - Python 3.11+ and PyYAML for the setup helper. Install PyYAML in the
   interpreter environment used to run it (`python -m pip install PyYAML`).
+- For standalone BRR validation, install the owning skill's
+  `skills/kata-brr/requirements.txt` (PyYAML and `gherkin-official`).
 - No ADG, Go, credentials, network access at runtime, or companion skill.
 
 ## Contents and delivery status
@@ -16,9 +18,12 @@ business rules and Markdown architecture reasoning in Git.
 - `skills/kata-setup/`: implemented, independently installable setup,
   questions about record locations, canonical pointer, read-only ADR inventory,
   and temporary-repository tests.
+- `skills/kata-brr/`: implemented, independently installable interview,
+  BRR drafting and explicit approval, lazy registry recording, and read-only
+  structural/explicit-snapshot validation. Approval does not activate a rule.
 - `validate.py`, `tests/`, `requirements-dev.txt`: maintainer pack validation.
 
-Pending: the `kata` guide, `kata-brr`, `kata-adr` (including integrity
+Pending: the `kata` guide, BRR activation/withdrawal/successors, `kata-adr` (including integrity
 validation and reviewed conversion), `kata-impact`, `kata-plan`, and
 `kata-verify`. There are no placeholder skills for these capabilities.
 Format recognition is inventory evidence, not structural validation.
@@ -27,15 +32,18 @@ The template's optional management-skill names describe future workflows.
 ## Install
 
 From a reviewed checkout at a pinned tag or commit, copy the complete
-`skills/kata-setup/` directory, including assets, scripts, and tests:
+skill directories, including their assets, scripts, references, requirements,
+and tests:
 
 | Client | Project destination | Project instructions |
 |---|---|---|
 | Codex | `.agents/skills/kata-setup/` | `AGENTS.md` |
 | Claude Code | `.claude/skills/kata-setup/` | `CLAUDE.md` |
+| Codex | `.agents/skills/kata-brr/` | `AGENTS.md` |
+| Claude Code | `.claude/skills/kata-brr/` | `CLAUDE.md` |
 
 Full and selective installation are supported for kata. Currently the
-full implemented pack contains only `kata-setup`; it can run alone.
+full implemented pack contains `kata-setup` and `kata-brr`; either runs alone.
 Other clients may copy the skill directory to their documented discovery
 location. No agent definitions, SOPs, MCP configuration, or hooks are used.
 Mappings follow the official [Codex skills documentation](https://developers.openai.com/codex/skills)
@@ -77,7 +85,7 @@ Maintainers use an isolated Python environment:
 python -m pip install -r packs/kata/requirements-dev.txt
 python packs/kata/validate.py
 python -m unittest discover -s packs/kata/tests
-python -m mypy --strict packs/kata/validate.py packs/kata/skills/kata-setup/scripts packs/kata/skills/kata-setup/tests packs/kata/tests
+python -m mypy --strict packs/kata/validate.py packs/kata/skills/kata-setup/scripts packs/kata/skills/kata-setup/tests packs/kata/skills/kata-brr/scripts packs/kata/skills/kata-brr/tests packs/kata/tests
 ```
 
 The validator runs `skills-ref validate` through its Python CLI, checks
@@ -87,7 +95,34 @@ not install CI or enable enforcement in consuming repositories.
 The pinned [Agent Skills reference validator](https://github.com/agentskills/agentskills/tree/69ef37e9424c0a7ea9dd2293b559e43ec8176379/skills-ref)
 implements the [open specification](https://agentskills.io/specification).
 
+For BRRs, invoke `kata-brr` directly. It interviews, presents a validated
+proposal, and waits for explicit shared understanding and approval before
+recording. Drafts do not initialize the registry or domain artifacts. The
+first approved record lazily creates those artifacts at the chosen root,
+preserving existing vocabulary and records. Run the validator directly:
+
+```bash
+python /installed/kata-brr/scripts/validate_brr.py /project/docs/brrs
+python /installed/kata-brr/scripts/validate_brr.py /project/docs/brrs --baseline /temporary/prior-brrs
+```
+
+The optional baseline is an explicitly selected prior snapshot of the same
+record or registry scope. The validator checks metadata, Gherkin, registry
+consistency, stable IDs/domains, and approved-body immutability; it does not
+prove human authorization or inspect Git history automatically. See the
+[authoring contract](skills/kata-brr/references/authoring.md) for scope and
+audit requirements. Approval remains inactive and lacks durable audit
+evidence until the normal commit workflow records it. Bundled tests include
+a scripted standalone interview-to-record walkthrough; this is not a live
+agent-interview test. Later lifecycle states are not supported yet.
+
 ## Security
+
+BRR tooling is read-only, uses safe YAML loading, and never approves,
+activates, writes, or commits. The agent records only after explicit human
+approval and validates the resulting registry. Symlinked/escaping registry
+paths fail validation. Structural success does not establish business
+correctness or durable authorization; review those separately.
 
 Setup writes only the root instruction pointer and `docs/agents/kata.md`.
 ADR inventory is read-only. It does not replace sources, approve records,

@@ -3,7 +3,8 @@
 - [`custom-pc-builder`](custom-pc-builder/): produce two sourced, compatible PC
   tower builds for an Indian buyer, including independent review research.
 - [`kata`](kata/): safely configure optional product-engineering workflows.
-  Currently implements standalone `kata-setup`; remaining skills are pending.
+  Implements standalone `kata-setup` and `kata-brr` interview/approval;
+  BRR activation and the remaining workflows are pending.
 
 Every future pack lives at `packs/<pack-name>/` and contains:
 
