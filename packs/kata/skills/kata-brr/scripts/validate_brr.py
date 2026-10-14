@@ -4,11 +4,56 @@ import argparse
 import os
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
-import yaml
-from gherkin.errors import CompositeParserException, ParserException
-from gherkin.parser import Parser
+try:
+    import yaml
+    from gherkin.errors import CompositeParserException, ParserException
+    from gherkin.parser import Parser
+except ImportError:
+    sys.exit("checks unavailable: install kata-brr/requirements.txt with this Python interpreter")
+
+
+FROZEN_STATUSES = {"approved", "effective", "deprecated", "retired"}
+TRANSITIONS = {
+    "draft": {"proposed"},
+    "proposed": {"approved"},
+    "approved": {"effective"},
+    "effective": {"deprecated", "retired"},
+    "deprecated": set(),
+    "retired": set(),
+}
+
+
+def timestamp(value: object, field: str) -> datetime:
+    if not isinstance(value, str) or re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)", value
+    ) is None:
+        raise ValueError(f"{field} must be a quoted timezone-aware timestamp")
+    result = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if result > datetime.now(timezone.utc):
+        raise ValueError(f"{field} cannot be in the future; scheduling is unsupported")
+    return result
+
+
+def check_lifecycle(metadata: dict[str, object]) -> None:
+    status = metadata["status"]
+    if status in {"draft", "proposed", "approved"}:
+        if "effective_from" in metadata or "effective_until" in metadata:
+            raise ValueError("Approval is inactive; activation is a separate workflow")
+        return
+    if "effective_from" not in metadata:
+        raise ValueError("effective_from is required; activation is a separate workflow")
+    start = timestamp(metadata["effective_from"], "effective_from")
+    if status == "effective":
+        if "effective_until" in metadata:
+            raise ValueError("An effective rule cannot have effective_until")
+    else:
+        if "effective_until" not in metadata:
+            raise ValueError("Withdrawal requires effective_until")
+        if timestamp(metadata["effective_until"], "effective_until") < start:
+            raise ValueError("effective_until cannot precede effective_from")
 
 
 class UniqueLoader(yaml.SafeLoader):
@@ -63,17 +108,25 @@ def read_record(path: Path) -> tuple[dict[str, object], str]:
             continue
         item = metadata[key]
         if field["type"] == "strings":
-            if not isinstance(item, list) or not item or not all(isinstance(v, str) and v.strip() for v in item):
-                raise ValueError(f"{key} must be a nonempty list of nonempty strings")
+            if not isinstance(item, list) or not all(isinstance(v, str) and v.strip() for v in item):
+                raise ValueError(f"{key} must be a list of nonempty strings")
+            if key == "owners" and not item:
+                raise ValueError("owners must be nonempty")
+            if "pattern" in field:
+                if any(re.fullmatch(str(field["pattern"]), v) is None for v in item):
+                    raise ValueError(f"Invalid {key} ID")
+                if len(item) != len(set(item)):
+                    raise ValueError(f"Duplicate {key} IDs")
         elif not isinstance(item, str) or not item.strip():
             raise ValueError(f"{key} must be a nonempty string")
-        if "pattern" in field and (not isinstance(item, str) or
+        if field["type"] != "strings" and "pattern" in field and (not isinstance(item, str) or
                                    re.fullmatch(str(field["pattern"]), item) is None):
             raise ValueError(f"Invalid {key}")
         if "enum" in field:
             allowed = field["enum"]
             if not isinstance(allowed, list) or item not in allowed:
-                raise ValueError(f"Invalid {key}; activation is a separate workflow")
+                raise ValueError(f"Invalid {key}")
+    check_lifecycle(metadata)
     record_id = str(metadata["id"])
     if not path.name.startswith(record_id + "-") or path.suffix != ".feature":
         raise ValueError("Filename must start with the record ID followed by a hyphen")
@@ -174,9 +227,13 @@ def check_history(current: dict[str, tuple[dict[str, object], str]],
         new, new_body = current[record_id]
         if old["domain"] != new["domain"]:
             raise ValueError(f"Stable record domain changed: {record_id}")
-        if old["status"] == "approved":
-            if new["status"] != "approved":
-                raise ValueError(f"Cannot revert an approved record: {record_id}")
+        old_status, new_status = str(old["status"]), str(new["status"])
+        if old_status != new_status and new_status not in TRANSITIONS[old_status]:
+            raise ValueError(f"Illegal lifecycle transition {old_status} -> {new_status}: {record_id}")
+        for field in ("effective_from", "effective_until"):
+            if field in old and old[field] != new.get(field):
+                raise ValueError(f"Recorded {field} changed: {record_id}")
+        if old_status in FROZEN_STATUSES:
             if body != new_body:
                 raise ValueError(f"Frozen approved behavior changed: {record_id}")
 
@@ -188,16 +245,32 @@ def main() -> int:
     args = parser.parse_args()
     try:
         current = validate(args.target)
+        baseline = validate(args.baseline) if args.baseline is not None else {}
         if args.baseline is not None:
             if args.target.is_dir() != args.baseline.is_dir():
                 raise ValueError("Baseline must have the same scope as the target")
-            check_history(current, validate(args.baseline))
+            check_history(current, baseline)
     except (OSError, UnicodeError, ValueError, yaml.YAMLError,
             CompositeParserException, ParserException) as exc:
         print(str(exc), file=sys.stderr)
         return 1
     historical = "passed (explicit snapshot)" if args.baseline else "unperformed (no explicit baseline)"
     print(f"structural: passed; historical: {historical}; human approval: unverified")
+    uncovered = [record_id for record_id, (metadata, _) in current.items()
+                 if metadata["status"] in FROZEN_STATUSES and
+                 (record_id not in baseline or baseline[record_id][0]["status"] not in FROZEN_STATUSES)]
+    preservation = ("incomplete (no approved baseline for " + ", ".join(uncovered) + ")" if uncovered
+                    else "passed (explicit snapshot)" if args.baseline else "unperformed (no explicit baseline)")
+    print(f"approved-body preservation: {preservation}")
+    effective = [record_id for record_id, (metadata, _) in current.items() if metadata["status"] == "effective"]
+    print("currently applicable: " + (", ".join(effective) or "none"))
+    withdrawn = [record_id for record_id, (metadata, _) in current.items()
+                 if metadata["status"] in {"deprecated", "retired"}]
+    if withdrawn:
+        print("withdrawn: " + ", ".join(withdrawn) + "; potential policy gap requires explicit human resolution")
+    print("human lifecycle/relationship authorization: unverified; durable audit: unverified (report uncommitted transitions)")
+    if any(metadata.get("related_architecture_decisions") for metadata, _ in current.values()):
+        print("relationship targets: unverified (ADR records outside BRR validation scope)")
     return 0
 
 

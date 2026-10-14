@@ -1,13 +1,17 @@
 ---
 name: kata-brr
-description: Interview about business behavior, write a technology-independent Business Rule Record, and record explicit human approval. Use when creating a BRR or clarifying a product rule; works without setup or companion skills.
+description: Interview and record business rules, obtain explicit approval, and govern immediate activation or withdrawal. Use when creating a BRR, clarifying a product rule, or changing its applicability or architecture links; works without companion skills.
 ---
 
-# Interview, create, and approve a business rule
+# Author and govern a business rule
 
 Preserve one business rule and its observable examples. Approval freezes
 behavior; it does not activate the rule or authorize a commit. Missing
 records remain advisory for direct implementation.
+
+For an existing rule's activation, deprecation, retirement, or relationship
+metadata change, go to **Lifecycle and relationship changes**. Changed
+approved behavior needs a new record; successor governance remains deferred.
 
 ## Interview
 
@@ -32,7 +36,7 @@ records remain advisory for direct implementation.
    out of behavior; move requested technical decisions into separate work.
    Give one rule its own BRR. Split independently governed rules and interview
    each. A conflict with approved behavior requires a successor workflow;
-   never change that behavior in place in this approval release.
+   preserve the approved behavior in place.
 3. For a consequential rule (money, eligibility, obligations, or irreversible
    outcomes), offer one optional focused challenge after a coherent draft.
    Use an independent reviewer only if available and already authorized or
@@ -95,9 +99,8 @@ records remain advisory for direct implementation.
 9. Approval freezes the Gherkin body and identity. Owners and description
    remain descriptive metadata; review their updates for unchanged meaning.
    Governed lifecycle/relationship changes require explicit authorization and
-   audit rationale through their owning workflow. Activation, withdrawal,
-   and successors are deferred capabilities in this release. Do not weaken
-   validation or edit an approved body to implement a changed policy.
+   audit rationale through the lifecycle workflow below. Successors remain
+   deferred. Do not edit an approved body to implement a changed policy.
 10. Validate integrity against an explicitly selected prior record or registry
     snapshot when updating recorded material. Follow the
     [historical-check instructions](references/authoring.md); do not infer a
@@ -111,6 +114,52 @@ records remain advisory for direct implementation.
     durable audit evidence. Finish with the record/registry/glossary paths,
     validation scope, open questions, authorization evidence, and proposed
     audit message. A separate authorized commit workflow may then commit.
+
+## Lifecycle and relationship changes
+
+1. Read repository instructions and any kata project pointer, then the existing
+   record, the [authoring and lifecycle contract](references/authoring.md),
+   and [metadata schema](assets/metadata.yaml). Reuse its root and registry;
+   preserve identity, approved Gherkin bytes, unrelated records, and descriptive
+   metadata. Select a prior snapshot explicitly and run the
+   [validator](scripts/validate_brr.py) before changing recorded material.
+   An approved-or-later baseline is needed to check frozen behavior. Report
+   absent history or tooling as unperformed/incomplete; if tooling cannot run,
+   present the proposed change and keep recording pending validation.
+2. Show the exact transition or metadata diff, its rationale, and the
+   applicability change. Obtain explicit human authorization for this action;
+   approval alone does not authorize activation. Reuse an explicit decision
+   already supplied for this exact action, but never infer it from owners,
+   a review, or a generic implementation request. For deprecation/retirement,
+   surface the resulting potential policy gap and ask the human to resolve
+   it explicitly. Withdrawal still takes effect immediately; keep any unresolved
+   gap visible without inferring a replacement or postponing withdrawal.
+3. After authorization, inspect destination types and reject symlinks/path
+   escapes before writing. Apply only the chosen change:
+   - Activate `approved` → `effective`: record the actual current time in
+     quoted, timezone-aware `effective_from`. Scheduling or backdating a new
+     activation is outside this release.
+   - Withdraw `effective` → `deprecated` or `retired`: record the actual
+     current time in `effective_until`, retaining `effective_from`. Both
+     end current applicability immediately; withdrawn states are terminal.
+   - Update authorized `related_architecture_decisions` while preserving
+     approved meaning, body, lifecycle state, and recorded times. Verify the
+     selected ADR IDs/targets in the repository, or report unavailable target
+     checks explicitly. Descriptive owner changes supply no authorization.
+4. Validate the complete root and compare against the selected prior snapshot.
+   Report structural checks, transition checks, approved-body coverage,
+   relationship target checks, and human authorization separately. Repair only
+   this change on failure and report any partial state. A missing approved
+   baseline cannot produce a claim that immutability was verified. Current
+   conformance includes only `effective` rules; see the applicability example
+   in the authoring contract. Missing BRRs alone never block direct work.
+5. Prepare an audit commit message with the BRR ID, old/new state or relationship
+   change, actual human authorization, and rationale. Keep this evidence in
+   Git rather than an embedded metadata history. Inspect Git status/diff and
+   report uncommitted transitions as lacking durable audit evidence; if Git
+   evidence is unavailable, report durability as unverified. This skill never
+   auto-commits. Finish with changed paths, current applicability, unresolved
+   policy gaps, validation coverage, and the proposed audit message.
 
 For changes to this skill, run the [bundled fixtures](tests/test_brr.py).
 The [standalone interview fixture](tests/fixtures/interview.md) demonstrates

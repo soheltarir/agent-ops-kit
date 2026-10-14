@@ -22,14 +22,15 @@ business rules and Markdown architecture reasoning in Git.
   questions about record locations, canonical pointer, read-only ADR inventory,
   and temporary-repository tests.
 - `skills/kata-brr/`: implemented, independently installable interview,
-  BRR drafting and explicit approval, lazy registry recording, and read-only
-  structural/explicit-snapshot validation. Approval does not activate a rule.
+  BRR drafting and explicit approval, lazy registry recording, immediate
+  activation/withdrawal, and read-only structural/explicit-snapshot validation.
+  Approval does not activate a rule.
 - `skills/kata-adr/`: implemented, independently installable architecture
   interview, MADR proposal authoring, explicit rejection, structural validation,
   and read-only ID recommendations with pending migration reservations.
 - `validate.py`, `tests/`, `requirements-dev.txt`: maintainer pack validation.
 
-Pending: the `kata` guide, BRR activation/withdrawal/successors, ADR
+Pending: the `kata` guide, BRR successors, ADR
 acceptance/deprecation/supersession, historical integrity validation and
 reviewed conversion, `kata-impact`, `kata-plan`, and
 `kata-verify`. There are no placeholder skills for these capabilities.
@@ -118,13 +119,22 @@ python /installed/kata-brr/scripts/validate_brr.py /project/docs/brrs --baseline
 
 The optional baseline is an explicitly selected prior snapshot of the same
 record or registry scope. The validator checks metadata, Gherkin, registry
-consistency, stable IDs/domains, and approved-body immutability; it does not
-prove human authorization or inspect Git history automatically. See the
+consistency, stable IDs/domains, timestamps, legal lifecycle transitions, and
+approved-body immutability; it does not prove human authorization or inspect
+Git history automatically. See the
 [authoring contract](skills/kata-brr/references/authoring.md) for scope and
 audit requirements. Approval remains inactive and lacks durable audit
 evidence until the normal commit workflow records it. Bundled tests include
 a scripted standalone interview-to-record walkthrough; this is not a live
-agent-interview test. Later lifecycle states are not supported yet.
+agent-interview test. Activation requires a separate explicit human decision
+and records the actual immediate `effective_from` time. Deprecation and retirement
+record `effective_until`, end applicability immediately, and surface policy
+gaps without choosing a replacement. Only effective rules apply to current
+conformance. Frozen bodies and recorded times survive metadata-only changes;
+missing approved baselines leave body preservation incomplete. Authorization
+and rationale belong in prepared Git commit messages; uncommitted transitions
+lack durable audit evidence. Supersession remains pending. Validation is on
+demand; consumer CI enforcement is opt-in and absent records alone do not block.
 
 Invoke `kata-adr` directly to interview about a technical requirement and
 write a non-authoritative proposal. It offers one optional focused challenge
@@ -159,9 +169,9 @@ evidence for the normal commit workflow. The validator reports historical
 and human-authorization checks as unperformed/unverified.
 
 BRR tooling is read-only, uses safe YAML loading, and never approves,
-activates, writes, or commits. The agent records only after explicit human
-approval and validates the resulting registry. Symlinked/escaping registry
-paths fail validation. Structural success does not establish business
+activates, writes, or commits. The agent records approval and lifecycle changes
+only after explicit human decisions and validates the resulting registry.
+Symlinked/escaping registry paths fail validation. Structural success does not establish business
 correctness or durable authorization; review those separately.
 
 Setup writes only the root instruction pointer and `docs/agents/kata.md`.
