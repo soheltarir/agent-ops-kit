@@ -21,4 +21,4 @@ jobs:
       - run: python -m pip install -r packs/kata/requirements-dev.txt
       - run: python packs/kata/validate.py
       - run: python -m unittest discover -s packs/kata/tests
-      - run: python -m mypy --strict packs/kata/validate.py packs/kata/skills/kata-setup/scripts packs/kata/skills/kata-setup/tests packs/kata/skills/kata-brr/scripts packs/kata/skills/kata-brr/tests packs/kata/tests
+      - run: python -m mypy --strict packs/kata/validate.py packs/kata/skills/kata-setup/scripts packs/kata/skills/kata-setup/tests packs/kata/skills/kata-brr/scripts packs/kata/skills/kata-brr/tests packs/kata/skills/kata-adr/scripts packs/kata/skills/kata-adr/tests packs/kata/tests

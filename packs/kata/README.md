@@ -11,6 +11,9 @@ business rules and Markdown architecture reasoning in Git.
   interpreter environment used to run it (`python -m pip install PyYAML`).
 - For standalone BRR validation, install the owning skill's
   `skills/kata-brr/requirements.txt` (PyYAML and `gherkin-official`).
+- For standalone ADR validation/allocation, install
+  `skills/kata-adr/requirements.txt` (PyYAML). Git supplies committed-filename
+  allocation evidence when available; missing/shallow history is reported.
 - No ADG, Go, credentials, network access at runtime, or companion skill.
 
 ## Contents and delivery status
@@ -21,10 +24,14 @@ business rules and Markdown architecture reasoning in Git.
 - `skills/kata-brr/`: implemented, independently installable interview,
   BRR drafting and explicit approval, lazy registry recording, and read-only
   structural/explicit-snapshot validation. Approval does not activate a rule.
+- `skills/kata-adr/`: implemented, independently installable architecture
+  interview, MADR proposal authoring, explicit rejection, structural validation,
+  and read-only ID recommendations with pending migration reservations.
 - `validate.py`, `tests/`, `requirements-dev.txt`: maintainer pack validation.
 
-Pending: the `kata` guide, BRR activation/withdrawal/successors, `kata-adr` (including integrity
-validation and reviewed conversion), `kata-impact`, `kata-plan`, and
+Pending: the `kata` guide, BRR activation/withdrawal/successors, ADR
+acceptance/deprecation/supersession, historical integrity validation and
+reviewed conversion, `kata-impact`, `kata-plan`, and
 `kata-verify`. There are no placeholder skills for these capabilities.
 Format recognition is inventory evidence, not structural validation.
 The template's optional management-skill names describe future workflows.
@@ -41,9 +48,12 @@ and tests:
 | Claude Code | `.claude/skills/kata-setup/` | `CLAUDE.md` |
 | Codex | `.agents/skills/kata-brr/` | `AGENTS.md` |
 | Claude Code | `.claude/skills/kata-brr/` | `CLAUDE.md` |
+| Codex | `.agents/skills/kata-adr/` | `AGENTS.md` |
+| Claude Code | `.claude/skills/kata-adr/` | `CLAUDE.md` |
 
 Full and selective installation are supported for kata. Currently the
-full implemented pack contains `kata-setup` and `kata-brr`; either runs alone.
+full implemented pack contains `kata-setup`, `kata-brr`, and `kata-adr`;
+each runs alone.
 Other clients may copy the skill directory to their documented discovery
 location. No agent definitions, SOPs, MCP configuration, or hooks are used.
 Mappings follow the official [Codex skills documentation](https://developers.openai.com/codex/skills)
@@ -85,7 +95,7 @@ Maintainers use an isolated Python environment:
 python -m pip install -r packs/kata/requirements-dev.txt
 python packs/kata/validate.py
 python -m unittest discover -s packs/kata/tests
-python -m mypy --strict packs/kata/validate.py packs/kata/skills/kata-setup/scripts packs/kata/skills/kata-setup/tests packs/kata/skills/kata-brr/scripts packs/kata/skills/kata-brr/tests packs/kata/tests
+python -m mypy --strict packs/kata/validate.py packs/kata/skills/kata-setup/scripts packs/kata/skills/kata-setup/tests packs/kata/skills/kata-brr/scripts packs/kata/skills/kata-brr/tests packs/kata/skills/kata-adr/scripts packs/kata/skills/kata-adr/tests packs/kata/tests
 ```
 
 The validator runs `skills-ref validate` through its Python CLI, checks
@@ -116,7 +126,37 @@ evidence until the normal commit workflow records it. Bundled tests include
 a scripted standalone interview-to-record walkthrough; this is not a live
 agent-interview test. Later lifecycle states are not supported yet.
 
+Invoke `kata-adr` directly to interview about a technical requirement and
+write a non-authoritative proposal. It offers one optional focused challenge
+for consequential choices, with authorized independent review when available
+and a single-agent fallback. It can author new proposals while conversion is
+pending. Explicit human rejection preserves the ID/reasoning; rejection is
+never inferred from interview completion or review. Run the helper directly:
+
+```bash
+python /installed/kata-adr/scripts/validate_adr.py allocate /project
+python /installed/kata-adr/scripts/validate_adr.py validate /project/docs/adr --brr-root /project/docs/brrs
+```
+
+Read the [ADR contract](skills/kata-adr/references/authoring.md) for configured
+roots, pending mapping reservations, allocation coverage, metadata, and audit
+requirements. Allocation recommends an ID without writing a registry or
+initializing directories. Missing allocation evidence requires human resolution
+before recording. The bundled full annotated MADR 4.0.0 adaptation uses
+CC0-1.0 with [provenance](skills/kata-adr/references/template-provenance.md).
+Structural success does not validate lifecycle transitions or accepted-body
+immutability. Unavailable BRRs remain explicitly unverified; authoring does
+not alter or activate business rules. Bundled fixtures include a scripted
+standalone proposal/rejection walkthrough, not a live agent-interview test.
+
 ## Security
+
+ADR tooling is read-only and uses safe YAML loading. It validates canonical
+records and supporting links or scans reachable Git filenames for allocation;
+it never writes, rejects, accepts, migrates, or commits records. The agent
+writes proposals and records only explicit human rejection, preparing audit
+evidence for the normal commit workflow. The validator reports historical
+and human-authorization checks as unperformed/unverified.
 
 BRR tooling is read-only, uses safe YAML loading, and never approves,
 activates, writes, or commits. The agent records only after explicit human
