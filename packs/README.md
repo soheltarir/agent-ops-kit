@@ -2,6 +2,9 @@
 
 - [`custom-pc-builder`](custom-pc-builder/): produce two sourced, compatible PC
   tower builds for an Indian buyer, including independent review research.
+- [`trip-planner`](trip-planner/): plan an evidence-backed day-by-day trip
+  itinerary with a phone Day Routes page, kept in sync through changes
+  (Claude-first).
 
 Every future pack lives at `packs/<pack-name>/` and contains:
 
